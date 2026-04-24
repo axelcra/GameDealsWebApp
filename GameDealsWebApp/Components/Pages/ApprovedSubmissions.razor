@@ -1,0 +1,61 @@
+@page "/approved-submissions"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using GameDealsWebApp.Services
+@using GameDealsWebApp.Models
+@inject SubmissionService submissionService
+@inject AuthService auth
+@inject NavigationManager NavigationManager
+
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Style="margin: 1rem;">
+    <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/")) Text="Home" ButtonStyle="ButtonStyle.Secondary" />
+</RadzenStack>
+
+<h3 style="margin: 1rem 2rem;">Developer Submissions</h3>
+
+@if (submissions == null)
+{
+    <p style="margin: 2rem;">Loading...</p>
+}
+else if (submissions.Count == 0)
+{
+    <p style="margin: 2rem;">No approved submissions yet.</p>
+}
+else
+{
+    @foreach (var submission in submissions)
+    {
+        <RadzenCard Style="width: 840px; margin: 1rem auto;">
+            <RadzenStack Gap="0.5rem">
+                <RadzenText TextStyle="TextStyle.H6">@submission.GameName</RadzenText>
+                <RadzenText>@submission.Description</RadzenText>
+                @if (!string.IsNullOrEmpty(submission.DemoLinks))
+                {
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+                        <RadzenText><strong>Demo Links:</strong></RadzenText>
+                        @foreach (var link in submission.DemoLinks.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            <a href="@link.Trim()" target="_blank">@link.Trim()</a>
+                        }
+                    </RadzenStack>
+                }
+                <RadzenText Style="font-size: 0.85rem; color: gray;">
+                    Submitted @submission.SubmittedAt.ToLocalTime().ToString("MMM d, yyyy")
+                </RadzenText>
+            </RadzenStack>
+        </RadzenCard>
+    }
+}
+
+@code {
+    private List<GameSubmission>? submissions;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!auth.IsAuthenticated())
+        {
+            NavigationManager.NavigateTo("/LogIn");
+            return;
+        }
+        submissions = await submissionService.GetApprovedSubmissions();
+    }
+}

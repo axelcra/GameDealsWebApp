@@ -1,0 +1,83 @@
+@page "/cart"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using GameDealsWebApp.Services
+@inject CartService cartService
+@inject AuthService auth
+@inject NavigationManager NavigationManager
+
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Style="margin: 1rem;">
+    <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/")) Text="Home" ButtonStyle="ButtonStyle.Secondary" />" />
+</RadzenStack>
+
+<h3 style="margin: 1rem 2rem;">Your Cart</h3>
+
+@if (!cartService.Items.Any())
+{
+    <p style="margin: 2rem;">Your cart is empty.</p>
+}
+else
+{
+    @foreach (var item in cartService.Items)
+    {
+        <RadzenCard Style="width: 840px; margin: 1rem auto;">
+            <RadzenRow>
+                <RadzenColumn Size="8">
+                    <strong>@item.Title</strong>
+                </RadzenColumn>
+                <RadzenColumn Size="2">
+                    $@item.SalePrice
+                </RadzenColumn>
+                <RadzenColumn Size="2">
+                    <RadzenButton Text="Remove" ButtonStyle="ButtonStyle.Danger"
+                        Click="@(() => OnRemove(item))" />
+                </RadzenColumn>
+            </RadzenRow>
+        </RadzenCard>
+    }
+
+    <RadzenCard Style="width: 840px; margin: 1rem auto;">
+        <RadzenRow>
+            <RadzenColumn Size="8">
+                <strong>Total</strong>
+            </RadzenColumn>
+            <RadzenColumn Size="4">
+                <strong>$@cartService.Total().ToString("F2")</strong>
+            </RadzenColumn>
+        </RadzenRow>
+    </RadzenCard>
+
+    @if (purchased)
+    {
+        <RadzenText Style="color: green; margin: 1rem 2rem; font-size: 1.2rem;">
+            Purchase successful! Thanks for your order.
+        </RadzenText>
+    }
+    else
+    {
+        <RadzenStack Orientation="Orientation.Horizontal" Style="margin: 1rem 2rem;">
+            <RadzenButton Text="Purchase" ButtonStyle="ButtonStyle.Success"
+                Click="@OnPurchase" />
+        </RadzenStack>
+    }
+}
+
+@code {
+    private bool purchased = false;
+
+    protected override void OnInitialized()
+    {
+        if (!auth.IsAuthenticated())
+            NavigationManager.NavigateTo("/LogIn");
+    }
+
+    private void OnRemove(CartItem item)
+    {
+        cartService.RemoveFromCart(item);
+    }
+
+    private void OnPurchase()
+    {
+        purchased = true;
+        cartService.Clear();
+    }
+}

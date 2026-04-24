@@ -1,0 +1,50 @@
+@page "/Register"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using GameDealsWebApp.Services
+@using Radzen
+@inject AuthService auth
+@inject NavigationManager NavigationManager
+
+<h3 align="center">Create Account</h3>
+<RadzenCard class="rz-my-12 rz-mx-auto rz-p-4 rz-p-md-12" style="max-width: 600px;">
+    <RadzenStack Gap="1rem">
+        <RadzenTextBox @bind-Value="name" Placeholder="Name" Style="width:100%" />
+        <RadzenTextBox @bind-Value="email" Placeholder="Email" Style="width:100%" />
+        <RadzenPassword @bind-Value="password" Placeholder="Password" Style="width:100%" />
+        <RadzenPassword @bind-Value="confirmPassword" Placeholder="Confirm Password" Style="width:100%" />
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <RadzenText Style="color:red">@errorMessage</RadzenText>
+        }
+        <RadzenButton Text="Register" Click="@OnRegister" Style="width:100%" />
+        <RadzenText>Already have an account? <a href="/LogIn">Log in</a></RadzenText>
+    </RadzenStack>
+</RadzenCard>
+
+@code {
+    private string name = string.Empty;
+    private string email = string.Empty;
+    private string password = string.Empty;
+    private string confirmPassword = string.Empty;
+    private string errorMessage = string.Empty;
+
+    private async Task OnRegister()
+    {
+        errorMessage = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            errorMessage = "All fields are required.";
+            return;
+        }
+
+        if (password != confirmPassword)
+        {
+            errorMessage = "Passwords do not match.";
+            return;
+        }
+
+        await auth.Register(email, password, name);
+        NavigationManager.NavigateTo("/LogIn");
+    }
+}

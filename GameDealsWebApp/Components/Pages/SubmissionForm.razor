@@ -1,0 +1,66 @@
+@page "/submission-form"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using GameDealsWebApp.Services
+@using GameDealsWebApp.Models
+@inject AuthService auth
+@inject SubmissionService submissionService
+@inject NavigationManager NavigationManager
+
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Style="margin: 1rem;">
+    <RadzenButton Variant="Variant.Text" Click=@(args => OnClick()) Text="Home" ButtonStyle="ButtonStyle.Secondary" />
+</RadzenStack>
+
+<RadzenRow JustifyContent="JustifyContent.Center" class="rz-m-0 rz-m-md-12">
+    <RadzenColumn Size="12" SizeMD="6">
+        <RadzenCard>
+            <RadzenStack Gap="1rem">
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Submit Your Game</RadzenText>
+                <RadzenTextBox @bind-Value="gameName" Placeholder="Game Name" Style="width:100%" />
+                <RadzenTextArea @bind-Value="description" Placeholder="Description" Style="width:100%" Rows="4" />
+                <RadzenTextArea @bind-Value="demoLinks" Placeholder="Demo Links" Style="width:100%" Rows="2" />
+                @if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    <RadzenText Style="color:red">@errorMessage</RadzenText>
+                }
+                @if (submitted)
+                {
+                    <RadzenText Style="color:green">Submission received!</RadzenText>
+                }
+                <RadzenButton Text="Submit" Click="@OnSubmit" />
+            </RadzenStack>
+        </RadzenCard>
+    </RadzenColumn>
+</RadzenRow>
+
+@code {
+    private string gameName = string.Empty;
+    private string description = string.Empty;
+    private string demoLinks = string.Empty;
+    private string errorMessage = string.Empty;
+    private bool submitted = false;
+    
+    
+    private async Task OnSubmit()
+    {
+        errorMessage = string.Empty;
+        submitted = false;
+
+        if (string.IsNullOrWhiteSpace(gameName) || string.IsNullOrWhiteSpace(description))
+        {
+            errorMessage = "Game name and description are required.";
+            return;
+        }
+
+        var userId = auth.GetCurrentUser()?.UserId;
+        await submissionService.AddSubmission(userId, gameName, description, demoLinks);
+        gameName = string.Empty;
+        description = string.Empty;
+        demoLinks = string.Empty;
+        submitted = true;
+    }
+
+    private async Task OnClick()
+    {
+        NavigationManager.NavigateTo("/");
+    }
+}

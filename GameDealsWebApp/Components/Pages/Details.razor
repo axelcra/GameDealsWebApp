@@ -1,0 +1,267 @@
+﻿@page "/Details/{GameId}"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using System.Net.Http.Json
+@using GameDealsWebApp.Models
+@inject HttpClient HttpClient 
+@using GameDealsWebApp.Services
+@inject AuthService auth
+@inject ReviewService reviewService
+@inject CartService cartService
+@inject NavigationManager NavigationManager
+@inject AdminService adminService
+
+<!--
+"gameInfo": {
+"storeID": "25",
+"gameID": "170050",
+"name": "Dishonored: Death of the Outsider",
+"steamAppID": "614570",
+"salePrice": "0.00",
+"retailPrice": "29.99",
+"steamRatingText": "Very Positive",
+"steamRatingPercent": "86",
+"steamRatingCount": "7156",
+"metacriticScore": "81",
+"metacriticLink": "/game/pc/dishonored-death-of-the-outsider",
+"releaseDate": 1505347200,
+"publisher": "N/A",
+"steamworks": "1",
+"thumb": "https://cdn.cloudflare.steamstatic.com/steam/apps/614570/capsule_sm_120.jpg?t=1603891882"
+},
+
+-->
+<style>
+    .game-detail{
+    width: 100%;
+    margin-bottom: 5px ;
+    }
+    .game-title-heading{
+    font-weight: 750;
+   margin-bottom: 10px;
+    
+    }
+    .cats{
+    font-size: 18px;
+    }
+    .dogs{
+    max-height: 64px;
+    }
+</style>
+@if (Game?.Info == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <RadzenPanel AllowCollapse="false" Style="width: 840px; margin: 48px auto;">
+        <HeaderTemplate>
+            <h4 class="m-0 d-flex align-items-center" style="color: #46686c">Game Details for @Game?.Info?.Title</h4>
+        </HeaderTemplate>
+        <ChildContent>
+            <RadzenRow>
+                <RadzenColumn>
+                    <img class="dogs" src="@Game.Info.Thumb">
+                </RadzenColumn>
+                <RadzenColumn>
+                    <RadzenRow>
+                        <RadzenColumn class="cats">Normal Price</RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn>$@GameDetails.RetailPrice</RadzenColumn>
+                    </RadzenRow>
+                </RadzenColumn>
+            
+                <RadzenColumn>
+                    <RadzenRow>
+                        <RadzenColumn class="cats">Metacritic score</RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn>@GameDetails.MetacriticScore</RadzenColumn>
+                    </RadzenRow>
+                </RadzenColumn>
+
+                <RadzenColumn>
+                    <RadzenRow>
+                        <RadzenColumn class="cats">Steam Rating</RadzenColumn>
+                    </RadzenRow>
+            
+                    <RadzenRow>
+                        <RadzenColumn>@GameDetails.SteamRatingPercent</RadzenColumn>
+                    </RadzenRow>
+                </RadzenColumn>
+
+            </RadzenRow>
+            
+            
+
+            @foreach (var deal in @Deals)
+            {
+                <RadzenCard class="game-detail">
+                    <RadzenRow>
+                        <RadzenColumn class="game-title-heading" Size="12">
+                            @findStore(deal.StoreId).StoreName
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn class="cats" Size="4">Sale Price</RadzenColumn>
+                        <RadzenColumn class="cats" Size="8">Savings</RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="4">$@deal.SalePrice</RadzenColumn>
+                        <RadzenColumn Size="8">@deal.Savings%</RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow Style="margin-top: 0.5rem;">
+                        <RadzenColumn>
+                            <RadzenButton Text="Add to Cart" ButtonStyle="ButtonStyle.Primary"
+                                          Click="@(() => AddToCart(deal))" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                </RadzenCard>
+            }
+        </ChildContent>
+    </RadzenPanel>
+    <RadzenPanel AllowCollapse="false" Style="width: 840px; margin: 24px auto;">
+        <HeaderTemplate>
+            <h4 class="m-0">Reviews</h4>
+        </HeaderTemplate>
+        <ChildContent>
+            <RadzenStack Gap="1rem">
+                <RadzenTextArea @bind-Value="newComment" Placeholder="Write a review..." Style="width:100%" Rows="3" />
+                <RadzenButton Text="Submit Review" Click="@OnSubmitReview" />
+            </RadzenStack>
+
+            @if (Reviews.Count == 0)
+            {
+                <p style="margin-top: 1rem;">No reviews yet. Be the first!</p>
+            }
+            else
+            {
+                @foreach (var review in Reviews)
+                {
+                    <RadzenCard Style="margin-top: 1rem;">
+                        <RadzenRow>
+                            <RadzenColumn Size="10">
+                                <strong>@review.User?.Name</strong>
+                                <span style="margin-left: 1rem; font-size: 0.85rem; color: gray;">
+                                    @review.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")
+                                </span>
+                            </RadzenColumn>
+                            @if (auth.IsAdmin())
+                            {
+                                <RadzenColumn Size="2">
+                                    <RadzenButton Text="Delete" ButtonStyle="ButtonStyle.Danger"
+                                                  Click="@(async () => await OnDeleteReview(review.Id))"/>
+                                </RadzenColumn>
+                            }
+                        </RadzenRow>
+                        <RadzenRow>
+                            <RadzenColumn>@review.Comment</RadzenColumn>
+                        </RadzenRow>
+                    </RadzenCard>
+                }
+            }
+        </ChildContent>
+    </RadzenPanel>
+}
+
+
+@code {
+
+    [Parameter]
+    public string GameId { get; set; }
+
+
+    public Deal GameDetails { get; set; } = new Deal();
+    public Deal[] Deals { get; set; } = Array.Empty<Deal>();
+    public Game Game { get; set; } = new Game();
+    public Store[] Stores { get; set; }
+    public Dictionary<String, Store> storeMap { get; set; }
+
+    private string newComment = string.Empty;
+    private List<Review> Reviews = new();
+
+// Add to OnInitializedAsync after your existing data loads
+    
+
+// Add this method
+    
+    protected override async Task OnInitializedAsync()
+    { 
+        
+        
+        // if it redirected, you should avoid doing more work after this
+    //look up the game - call the cheapshark API for game, using GameID to get back the Game.
+    // use the game to look up the Deals - you can use the title from the game you just loaded.
+        Reviews = await reviewService.GetReviewsForGame(GameId);
+        Game = await HttpClient.GetFromJsonAsync<Game>($"https://www.cheapshark.com/api/1.0/games?id={GameId}");
+        Deals = new Deal[Game.Deals.Length];
+        Stores = await HttpClient.GetFromJsonAsync<Store[]>("https://www.cheapshark.com/api/1.0/stores");
+        buildStoreDictionary();
+    // for every deal in Game.Deals
+    //   call the cheapshark api to load the Deal with deal.id
+    //   put the result into the list of Deals
+
+
+        var i = 0;
+        foreach (var gameDeal in Game.Deals)
+        {
+            DealWrapper newDeal = await HttpClient.GetFromJsonAsync<DealWrapper>($"https://www.cheapshark.com/api/1.0/deals?id={gameDeal.DealId}");
+            Deals[i] = newDeal.GameInfo;
+            GameDetails = newDeal.GameInfo;
+            i++;
+        }
+    }
+    private async Task OnSubmitReview()
+    {
+        if (string.IsNullOrWhiteSpace(newComment)) return;
+
+        var currentUser = auth.GetCurrentUser();
+        if (currentUser == null)
+        {
+            NavigationManager.NavigateTo("/LogIn");
+            return;
+        }
+
+        await reviewService.AddReview(GameId, currentUser.UserId, newComment);
+        newComment = string.Empty;
+        Reviews = await reviewService.GetReviewsForGame(GameId);
+        StateHasChanged();
+    }
+    private void buildStoreDictionary()
+    {
+        storeMap = new Dictionary<string, Store>();
+        foreach (var store in Stores)
+        {
+            storeMap.Add(store.StoreId, store);
+        }
+    //loop through the stores and build the map
+    }
+
+    Store findStore(String storeId)
+    {
+    //look up the store from the map
+        var StoreFromMap = storeMap[storeId];
+        return StoreFromMap;
+    }
+    
+    private void AddToCart(Deal deal)
+    {
+        cartService.AddToCart(new CartItem
+        {
+            GameId = GameId,
+            Title = Game.Info.Title,
+            SalePrice = deal.SalePrice,
+            StoreId = deal.StoreId
+        });
+        NavigationManager.NavigateTo("/cart");
+    }
+    private async Task OnDeleteReview(int id)
+    {
+        await reviewService.DeleteReview(id);
+        Reviews = await reviewService.GetReviewsForGame(GameId);
+        StateHasChanged();
+    }
+
+    
+
+}

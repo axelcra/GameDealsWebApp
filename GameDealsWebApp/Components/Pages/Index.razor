@@ -1,0 +1,180 @@
+﻿@page "/"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using GameDealsWebApp.Components
+@using System.Net
+@using System.Net.Http.Json
+@using GameDealsWebApp.Models
+@using Radzen
+@using GameDealsWebApp.Services
+@inject HttpClient HttpClient 
+@inject NavigationManager NavigationManager
+@inject AuthService auth
+@inject CartService cartService
+
+@* *@
+@* @foreach (var Deal in Deals) *@
+@*     { *@
+@*         <RadzenCard class="m-3"> *@
+@*             <RadzenImage Path="@Deal.Thumb"></RadzenImage> *@
+@*             <h3 class="h5"> @Deal.Title</h3> *@
+@*             <h4>@Deal.SavingsAsInt()% -------- <strike>@Deal.NormalPrice</strike> - @Deal.SalePrice </h4> *@
+@*         </RadzenCard> *@
+@* *@
+@*     } *@
+<div class="full-screen-dark">
+    <RadzenStack orientation="Orientation.Horizontal" AlignItems="AlignItems.End" Wrap="FlexWrap.Wrap">
+        <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/cart")) Text="Cart" ButtonStyle="ButtonStyle.Secondary"/>
+        <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/approved-submissions")) Text="Developer Games" ButtonStyle="ButtonStyle.Secondary"/>
+        <RadzenButton Variant="Variant.Text" Click=@(args => SubmitForm()) Text="Submit Game" ButtonStyle="ButtonStyle.Secondary"/>
+        @if (auth.IsAdmin())
+        {
+            <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/admin")) Text="Admin" ButtonStyle="ButtonStyle.Secondary"/>
+        }
+        <RadzenButton Variant="Variant.Text" Click=@(args => OnClick()) Text="Log Out" ButtonStyle="ButtonStyle.Secondary"/>
+    </RadzenStack>
+    
+<RadzenDataGrid @ref="Grid" Data="@Deals" TItem="Deal" LoadData="@LoadData" 
+                AllowFiltering="true" FilterMode="FilterMode.Simple"  
+                AllowPaging="true"
+                AllowSorting="true"
+                SelectionMode="DataGridSelectionMode.Single" 
+                AllowMultiColumnSorting="true" 
+                PageSize="@PageSize"
+                Count="@DealCount">
+    <Columns>
+        <RadzenDataGridColumn Sortable="true" TItem="Deal" Property="Title" Title="Name" SortProperty="Title">
+            <Template Context="detail">
+                <a href="/details/@detail.GameId">@detail.Title</a>
+            </Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn Sortable="false" TItem="Deal" Property="NormalPrice"  Title="Normal Price" Filterable="false"/>
+        <RadzenDataGridColumn Sortable="true" TItem="Deal" Property="SalePrice" Title="Sale Price" SortProperty="Price" Filterable="false">
+            <Template Context="detail">
+                <a>@detail.SalePrice - <span style="text-decoration: line-through;">@detail.NormalPrice</span></a>
+            </Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="Deal" Property="SavingsAsInt" Title="Discount" SortProperty="Savings" Filterable="false">
+            <Template Context="detail">
+                <a>@detail.SavingsAsInt().ToString()%</a>
+            </Template>
+        </RadzenDataGridColumn>
+    </Columns>
+</RadzenDataGrid>
+</div>
+
+@code {
+    bool isLoading = false; 
+  /*
+   * Ideas:
+   *    Quick overview when hovering on link
+   *        - Thumbnail image
+   *
+   *    Pagination
+   *        -
+   *
+   *    Filtering/Searching
+   *     - 
+   *
+   * 
+   */
+  
+  
+
+     
+  
+
+    public List<Deal> Deals { get; set; } = new();
+    public Store[] Stores { get; set; } = Array.Empty<Store>();
+    public int PageSize = 25;
+    public int DealCount = 0;
+    RadzenDataGrid<Deal> Grid;
+    
+    protected async Task OnClick()
+    {
+        auth.SetAuth(false);
+        NavigationManager.NavigateTo($"/LogIn?returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}"); 
+    }
+    
+    private async Task SubmitForm()
+    {
+        NavigationManager.NavigateTo($"/submission-form?returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}"); 
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!auth.IsAuthenticated()) {
+            NavigationManager.NavigateTo($"/LogIn?returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}"); 
+            return; 
+        }
+        //Deals = await HttpClient.GetFromJsonAsync<List<Deal>>("https://www.cheapshark.com/api/1.0/deals");
+        Stores = await HttpClient.GetFromJsonAsync<Store[]>("https://www.cheapshark.com/api/1.0/stores");
+        Grid.FirstPage(true);
+    }
+
+    private async Task LoadData(LoadDataArgs args)
+    {
+        
+        isLoading = true;
+        var sortBy = "Price";
+        var desc = 0;
+        var filterBy = "";
+   
+        if (args.Sorts.Any())
+        {
+            var sortDescriptor = args.Sorts.First();
+            sortBy = sortDescriptor.Property;
+
+            if (sortDescriptor.SortOrder == SortOrder.Descending)
+            {
+                desc = 1;
+            }
+        }
+        Console.WriteLine($"SortBy: {sortBy}, Desc: {desc}");
+            
+        
+
+        //Use the values in args.Filters to filter by title.
+        //There should only be 0..1 filters set, since we only allow filtering on title right now.
+        //This will work in a similar fashion to sorting.
+        foreach (var filter in args.Filters)
+        {
+            filterBy = filter.FilterValue.ToString();
+            Console.Write($"I should filter by {filter.Property} = {filter.FilterValue}");
+            Console.WriteLine($"{filterBy}");
+        }
+
+        var Page = ((PageSize + args.Skip) / PageSize) - 1;   
+        // This is where we load the data from the cheapshark REST api
+        // any time we need to do filtering, we add it to this URL.
+        var response  = await HttpClient.GetAsync(
+            $"https://www.cheapshark.com/api/1.0/deals?title={filterBy}&onSale=1&sortBy={sortBy}&desc={desc}&pageSize={PageSize}&pageNumber={Page}"
+            );
+        
+        
+        Deals = await response.Content.ReadFromJsonAsync<List<Deal>>();
+
+        var Pages = 1;
+        var Headers = response.Headers.GetValues("x-total-page-count");
+        if (Headers.Any())
+        {
+            Pages = Int32.Parse(Headers.First());
+            if (Pages == 0 && Deals.Any())
+            {
+                Pages = 1;
+            }
+        }
+        DealCount = PageSize * Pages;
+        Console.WriteLine("Filter: " + args.Filter);
+        Console.WriteLine("Skip: " + args.Skip);
+        Console.WriteLine("Top: " + args.Top);
+       
+        
+        isLoading = false;
+
+       
+    }
+
+
+    
+
+}

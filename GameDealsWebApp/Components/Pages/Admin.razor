@@ -1,0 +1,141 @@
+@page "/admin"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using GameDealsWebApp.Services
+@using GameDealsWebApp.Models
+@inject SubmissionService submissionService
+@inject AuthService auth
+@inject NavigationManager NavigationManager
+@inject AdminService adminService
+
+<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Style="margin: 1rem;">
+    <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/")) Text="Home" ButtonStyle="ButtonStyle.Secondary" />
+</RadzenStack>
+
+<h3 style="margin: 2rem;">Game Submissions</h3>
+
+@if (submissions == null)
+{
+    <p>Loading...</p>
+}
+else if (submissions.Count == 0)
+{
+    <p style="margin: 2rem;">No submissions yet.</p>
+}
+else
+{
+    @foreach (var submission in submissions)
+    {
+        <RadzenCard Style="width: 840px; margin: 1rem auto;">
+            <RadzenRow>
+                <RadzenColumn>
+                    <strong>@submission.GameName</strong>
+                    <span style="margin-left: 1rem; font-size: 0.85rem; color: gray;">
+                        Submitted by @(submission.User?.Name ?? "Admin") on @submission.SubmittedAt.ToLocalTime().ToString("MMM d, yyyy")
+                    </span>
+                    <span style="margin-left: 1rem; font-size: 0.85rem; font-weight: bold; color: @GetStatusColor(submission.Status)">
+                        @submission.Status
+                    </span>
+                </RadzenColumn>
+            </RadzenRow>
+            <RadzenRow Style="margin-top: 0.5rem;">
+                <RadzenColumn>@submission.Description</RadzenColumn>
+            </RadzenRow>
+            @if (!string.IsNullOrEmpty(submission.DemoLinks))
+            {
+                <RadzenRow Style="margin-top: 0.5rem;">
+                    <RadzenColumn>
+                        <strong>Demo Links:</strong> @submission.DemoLinks
+                    </RadzenColumn>
+                </RadzenRow>
+            }
+            @if (submission.Status == SubmissionStatus.Pending)
+            {
+                <RadzenRow Style="margin-top: 1rem;">
+                    <RadzenColumn>
+                        <RadzenButton Text="Approve" ButtonStyle="ButtonStyle.Success"
+                            Click="@(async () => await OnApprove(submission.Id))"
+                            Style="margin-right: 0.5rem;" />
+                        <RadzenButton Text="Reject" ButtonStyle="ButtonStyle.Danger"
+                            Click="@(async () => await OnReject(submission.Id))" />
+                    </RadzenColumn>
+                </RadzenRow>
+            }
+        </RadzenCard>
+    }
+    
+}
+
+<h3 style="margin: 2rem;">User Accounts</h3>
+
+@if (users == null)
+{
+    <p>Loading...</p>
+}
+else if (users.Count == 0)
+{
+    <p style="margin: 2rem;">No users found.</p>
+}
+else
+{
+    @foreach (var user in users)
+    {
+        <RadzenCard Style="width: 840px; margin: 1rem auto;">
+            <RadzenRow>
+                <RadzenColumn Size="8">
+                    <RadzenStack Gap="0.25rem">
+                        <strong>@user.Name</strong>
+                        <span style="font-size: 0.85rem; color: gray;">@user.Email</span>
+                        <span style="font-size: 0.85rem;">Submissions: @user.Submissions.Count</span>
+                    </RadzenStack>
+                </RadzenColumn>
+                <RadzenColumn Size="4">
+                    <RadzenButton Text="Delete Account" ButtonStyle="ButtonStyle.Danger"
+                                  Click="@(async () => await OnDeleteUser(user.UserId))" />
+                </RadzenColumn>
+            </RadzenRow>
+        </RadzenCard>
+    }
+}
+
+@code {
+    private List<GameSubmission>? submissions;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!auth.IsAuthenticated() || !auth.IsAdmin())
+        {
+            NavigationManager.NavigateTo("/LogIn");
+            return;
+        }
+        submissions = await submissionService.GetAllSubmissions();
+        users = await adminService.GetAllUsers();
+    }
+
+    private async Task OnApprove(int id)
+    {
+        await submissionService.ApproveSubmission(id);
+        submissions = await submissionService.GetAllSubmissions();
+    }
+
+    private async Task OnReject(int id)
+    {
+        await submissionService.RejectSubmission(id);
+        submissions = await submissionService.GetAllSubmissions();
+    }
+
+    private string GetStatusColor(SubmissionStatus status) => status switch
+    {
+        SubmissionStatus.Approved => "green",
+        SubmissionStatus.Rejected => "red",
+        _ => "orange"
+    };
+    private List<User>? users;
+    
+    private async Task OnDeleteUser(string userId)
+    {
+        await adminService.DeleteUser(userId);
+        users = await adminService.GetAllUsers();
+    }
+
+    
+}

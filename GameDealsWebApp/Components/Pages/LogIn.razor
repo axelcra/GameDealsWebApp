@@ -1,0 +1,29 @@
+@page "/LogIn"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using Microsoft.AspNetCore.Components
+@using GameDealsWebApp.Models
+@using System.Net
+@using GameDealsWebApp.Services
+@inject AuthService auth
+@using Radzen
+@inject HttpClient HttpClient 
+@inject NavigationManager NavigationManager
+<div class="full-screen-dark">
+    <RadzenText style="text-align:center; margin-top: 1rem;">
+        Don't have an account? <a href="/Register">Register</a>
+    </RadzenText>
+    <RadzenCard class="rz-my-12 rz-mx-auto rz-p-4 rz-p-md-12" style="max-width: 600px;">
+        <RadzenLogin AllowRegister="false" AllowResetPassword="false" Login="@OnLogin"/>
+    </RadzenCard>
+</div>
+@code {
+    private async Task OnLogin(LoginArgs args)
+    {
+        Console.WriteLine($"OnLogin called with: {args.Username}");
+        var success = await auth.Login(args.Username, args.Password);
+        if (success)
+            NavigationManager.NavigateTo("/");
+        else
+            Console.WriteLine("Login failed");
+    }
+}
