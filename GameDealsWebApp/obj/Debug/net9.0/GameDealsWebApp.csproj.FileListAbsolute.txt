@@ -177,3 +177,4 @@
 /Users/axelcracauer/RiderProjects/GameDealsWebApp/GameDealsWebApp/bin/Debug/net9.0/zh-Hans/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
 /Users/axelcracauer/RiderProjects/GameDealsWebApp/GameDealsWebApp/bin/Debug/net9.0/zh-Hant/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll
 /Users/axelcracauer/RiderProjects/GameDealsWebApp/GameDealsWebApp/obj/Debug/net9.0/compressed/9a137rvrit-9o79z2bbzj.gz
+/Users/axelcracauer/RiderProjects/GameDealsWebApp/GameDealsWebApp/obj/Debug/net9.0/GameDealsWebApp.sourcelink.json

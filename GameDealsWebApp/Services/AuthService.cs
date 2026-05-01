@@ -70,4 +70,9 @@ public class AuthService
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
     }
+
+    public async Task<string> CurrentState()
+    {
+        return _isAuthenticated ? "Authenticated" : "Not Authenticated" + (_isAdmin ? " (Admin)" : "") + (_currentUser != null ? $" ({_currentUser.Name})" : "");
+    }
 }

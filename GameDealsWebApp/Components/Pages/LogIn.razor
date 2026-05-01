@@ -4,16 +4,19 @@
 @using GameDealsWebApp.Models
 @using System.Net
 @using GameDealsWebApp.Services
+@using Microsoft.JSInterop
 @inject AuthService auth
 @using Radzen
 @inject HttpClient HttpClient 
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JsRuntime
+
 <div class="full-screen-dark">
     <RadzenText style="text-align:center; margin-top: 1rem;">
         Don't have an account? <a href="/Register">Register</a>
     </RadzenText>
     <RadzenCard class="rz-my-12 rz-mx-auto rz-p-4 rz-p-md-12" style="max-width: 600px;">
-        <RadzenLogin AllowRegister="false" AllowResetPassword="false" Login="@OnLogin"/>
+            <RadzenLogin AllowRegister="false" AllowResetPassword="false" Login="@OnLogin" onclick=""/>
     </RadzenCard>
 </div>
 @code {
@@ -23,7 +26,9 @@
         var success = await auth.Login(args.Username, args.Password);
         if (success)
             NavigationManager.NavigateTo("/");
-        else
+        else 
+            await JsRuntime.InvokeVoidAsync("alert", "Login failed.");
             Console.WriteLine("Login failed");
+            Console.WriteLine($"State: {auth.CurrentState()}");
     }
 }

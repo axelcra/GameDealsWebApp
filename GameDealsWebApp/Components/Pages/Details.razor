@@ -11,6 +11,7 @@
 @inject AdminService adminService
 
 <!--
+ Layout of cheapshark API data:
 "gameInfo": {
 "storeID": "25",
 "gameID": "170050",
@@ -40,10 +41,10 @@
    margin-bottom: 10px;
     
     }
-    .cats{
+    .small{
     font-size: 18px;
     }
-    .dogs{
+    .large{
     max-height: 64px;
     }
 </style>
@@ -60,20 +61,19 @@ else
         <ChildContent>
             <RadzenRow>
                 <RadzenColumn>
-                    <img class="dogs" src="@Game.Info.Thumb">
+                    <img class="large" src="@Game.Info.Thumb">
                 </RadzenColumn>
                 <RadzenColumn>
                     <RadzenRow>
-                        <RadzenColumn class="cats">Normal Price</RadzenColumn>
+                        <RadzenColumn class="small">Normal Price</RadzenColumn>
                     </RadzenRow>
                     <RadzenRow>
                         <RadzenColumn>$@GameDetails.RetailPrice</RadzenColumn>
                     </RadzenRow>
                 </RadzenColumn>
-            
                 <RadzenColumn>
                     <RadzenRow>
-                        <RadzenColumn class="cats">Metacritic score</RadzenColumn>
+                        <RadzenColumn class="small">Metacritic score</RadzenColumn>
                     </RadzenRow>
                     <RadzenRow>
                         <RadzenColumn>@GameDetails.MetacriticScore</RadzenColumn>
@@ -82,7 +82,7 @@ else
 
                 <RadzenColumn>
                     <RadzenRow>
-                        <RadzenColumn class="cats">Steam Rating</RadzenColumn>
+                        <RadzenColumn class="small">Steam Rating</RadzenColumn>
                     </RadzenRow>
             
                     <RadzenRow>
@@ -96,6 +96,7 @@ else
 
             @foreach (var deal in @Deals)
             {
+                // loop through the deals and create a card for each deal
                 <RadzenCard class="game-detail">
                     <RadzenRow>
                         <RadzenColumn class="game-title-heading" Size="12">
@@ -103,8 +104,8 @@ else
                         </RadzenColumn>
                     </RadzenRow>
                     <RadzenRow>
-                        <RadzenColumn class="cats" Size="4">Sale Price</RadzenColumn>
-                        <RadzenColumn class="cats" Size="8">Savings</RadzenColumn>
+                        <RadzenColumn class="small" Size="4">Sale Price</RadzenColumn>
+                        <RadzenColumn class="small" Size="8">Savings</RadzenColumn>
                     </RadzenRow>
                     <RadzenRow>
                         <RadzenColumn Size="4">$@deal.SalePrice</RadzenColumn>
@@ -136,6 +137,7 @@ else
             }
             else
             {
+                // loop through the reviews and create a card for each review
                 @foreach (var review in Reviews)
                 {
                     <RadzenCard Style="margin-top: 1rem;">
@@ -148,6 +150,7 @@ else
                             </RadzenColumn>
                             @if (auth.IsAdmin())
                             {
+                                // if the user is an admin, show a delete button
                                 <RadzenColumn Size="2">
                                     <RadzenButton Text="Delete" ButtonStyle="ButtonStyle.Danger"
                                                   Click="@(async () => await OnDeleteReview(review.Id))"/>
@@ -180,31 +183,31 @@ else
     private string newComment = string.Empty;
     private List<Review> Reviews = new();
 
-// Add to OnInitializedAsync after your existing data loads
     
 
-// Add this method
     
     protected override async Task OnInitializedAsync()
     { 
         
         
         // if it redirected, you should avoid doing more work after this
-    //look up the game - call the cheapshark API for game, using GameID to get back the Game.
-    // use the game to look up the Deals - you can use the title from the game you just loaded.
+        //look up the game - call the cheapshark API for game, using GameID to get back the Game.
+        // use the game to look up the Deals - you can use the title from the game you just loaded.
         Reviews = await reviewService.GetReviewsForGame(GameId);
         Game = await HttpClient.GetFromJsonAsync<Game>($"https://www.cheapshark.com/api/1.0/games?id={GameId}");
         Deals = new Deal[Game.Deals.Length];
         Stores = await HttpClient.GetFromJsonAsync<Store[]>("https://www.cheapshark.com/api/1.0/stores");
         buildStoreDictionary();
-    // for every deal in Game.Deals
-    //   call the cheapshark api to load the Deal with deal.id
-    //   put the result into the list of Deals
+         // for every deal in Game.Deals
+        //   call the cheapshark api to load the Deal with deal.id
+        //   put the result into the list of Deals
 
 
         var i = 0;
         foreach (var gameDeal in Game.Deals)
-        {
+        {   
+            // CheapShark will only return a list of ids of or the information from the game with that id
+            // so we need to call the API again to get the full deal information using the the list of ids
             DealWrapper newDeal = await HttpClient.GetFromJsonAsync<DealWrapper>($"https://www.cheapshark.com/api/1.0/deals?id={gameDeal.DealId}");
             Deals[i] = newDeal.GameInfo;
             GameDetails = newDeal.GameInfo;

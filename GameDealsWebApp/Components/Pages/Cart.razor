@@ -6,7 +6,8 @@
 @inject NavigationManager NavigationManager
 
 <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Style="margin: 1rem;">
-    <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/")) Text="Home" ButtonStyle="ButtonStyle.Secondary" />" />
+    <!-- home -->
+    <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/")) Text="Home" ButtonStyle="ButtonStyle.Secondary"/>" />
 </RadzenStack>
 
 <h3 style="margin: 1rem 2rem;">Your Cart</h3>
@@ -19,6 +20,7 @@ else
 {
     @foreach (var item in cartService.Items)
     {
+        // loops through all items in the cart and displays them
         <RadzenCard Style="width: 840px; margin: 1rem auto;">
             <RadzenRow>
                 <RadzenColumn Size="8">

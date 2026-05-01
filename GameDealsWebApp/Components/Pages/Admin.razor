@@ -8,7 +8,8 @@
 @inject AdminService adminService
 
 <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Style="margin: 1rem;">
-    <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/")) Text="Home" ButtonStyle="ButtonStyle.Secondary" />
+    //home button
+    <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/")) Text="Home" ButtonStyle="ButtonStyle.Secondary"/>
 </RadzenStack>
 
 <h3 style="margin: 2rem;">Game Submissions</h3>
@@ -25,12 +26,15 @@ else
 {
     @foreach (var submission in submissions)
     {
+        // loop through submissions, creating a radzen card for each submission
         <RadzenCard Style="width: 840px; margin: 1rem auto;">
             <RadzenRow>
                 <RadzenColumn>
                     <strong>@submission.GameName</strong>
+                    <!-- submission.GameName gets the title of the game-->
                     <span style="margin-left: 1rem; font-size: 0.85rem; color: gray;">
                         Submitted by @(submission.User?.Name ?? "Admin") on @submission.SubmittedAt.ToLocalTime().ToString("MMM d, yyyy")
+                        <!-- submission.User gets the user who submitted the game submission.SubmittedAt gets the submission date-->
                     </span>
                     <span style="margin-left: 1rem; font-size: 0.85rem; font-weight: bold; color: @GetStatusColor(submission.Status)">
                         @submission.Status
@@ -42,6 +46,7 @@ else
             </RadzenRow>
             @if (!string.IsNullOrEmpty(submission.DemoLinks))
             {
+                <!-- creates a column for the demo links only if there are any-->
                 <RadzenRow Style="margin-top: 0.5rem;">
                     <RadzenColumn>
                         <strong>Demo Links:</strong> @submission.DemoLinks
@@ -50,13 +55,16 @@ else
             }
             @if (submission.Status == SubmissionStatus.Pending)
             {
+                <!-- adds the approve and reject buttons only if the submission is pending-->
                 <RadzenRow Style="margin-top: 1rem;">
                     <RadzenColumn>
                         <RadzenButton Text="Approve" ButtonStyle="ButtonStyle.Success"
-                            Click="@(async () => await OnApprove(submission.Id))"
-                            Style="margin-right: 0.5rem;" />
+                                      Click="@(async () => await OnApprove(submission.Id))"
+                                      Style="margin-right: 0.5rem;" />
+                        <!-- approve calls the OnApprove method with the submission id-->
                         <RadzenButton Text="Reject" ButtonStyle="ButtonStyle.Danger"
-                            Click="@(async () => await OnReject(submission.Id))" />
+                                      Click="@(async () => await OnReject(submission.Id))" />
+                        <!-- reject calls the OnReject method with the submission id-->
                     </RadzenColumn>
                 </RadzenRow>
             }
@@ -79,6 +87,7 @@ else
 {
     @foreach (var user in users)
     {
+        <!-- creates a radzen card for each user-->
         <RadzenCard Style="width: 840px; margin: 1rem auto;">
             <RadzenRow>
                 <RadzenColumn Size="8">
@@ -91,6 +100,7 @@ else
                 <RadzenColumn Size="4">
                     <RadzenButton Text="Delete Account" ButtonStyle="ButtonStyle.Danger"
                                   Click="@(async () => await OnDeleteUser(user.UserId))" />
+                    <!-- calls the OnDeleteUser method with the user id to delete the user-->
                 </RadzenColumn>
             </RadzenRow>
         </RadzenCard>
@@ -99,6 +109,7 @@ else
 
 @code {
     private List<GameSubmission>? submissions;
+    // localize the submissions into a list
 
     protected override async Task OnInitializedAsync()
     {
@@ -106,9 +117,11 @@ else
         {
             NavigationManager.NavigateTo("/LogIn");
             return;
+            // double check the user is an admin
         }
         submissions = await submissionService.GetAllSubmissions();
         users = await adminService.GetAllUsers();
+        // waits for the submissions and users to be fetched before loading to prevent crashing
     }
 
     private async Task OnApprove(int id)

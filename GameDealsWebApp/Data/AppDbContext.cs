@@ -8,8 +8,11 @@ public class AppDbContext : DbContext
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     public DbSet<User> Users => Set<User>();
+    // creates the database table for the users 
     public DbSet<GameSubmission> GameSubmissions => Set<GameSubmission>();
+    // creates the database table for the game submissions
     public DbSet<Review> Reviews => Set<Review>();
+    // creates the database table for the reviews
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

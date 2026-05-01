@@ -20,7 +20,7 @@ builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<SubmissionService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<AdminService>();
-builder.Services.AddHttpClient(string.Empty, lclient =>
+builder.Services.AddHttpClient(string.Empty, client =>
 {
     client.DefaultRequestHeaders.Add("User-Agent", "GameDealsWebApp/1.0");
 });

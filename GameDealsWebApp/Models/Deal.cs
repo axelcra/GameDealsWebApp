@@ -4,6 +4,7 @@ namespace GameDealsWebApp.Models;
 
 public class Deal
 {
+    // All of the information we get from CheapShark
     [JsonPropertyName("dealID")]
     public string DealId { get; set; } = null!;
 

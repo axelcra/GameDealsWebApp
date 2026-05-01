@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GameDealsWebApp")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3db215bbf48aa015c5f6f0aef6130e4d2ed93abc")]
 [assembly: System.Reflection.AssemblyProductAttribute("GameDealsWebApp")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GameDealsWebApp")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -11,78 +11,60 @@
 @inject AuthService auth
 @inject CartService cartService
 
-@* *@
-@* @foreach (var Deal in Deals) *@
-@*     { *@
-@*         <RadzenCard class="m-3"> *@
-@*             <RadzenImage Path="@Deal.Thumb"></RadzenImage> *@
-@*             <h3 class="h5"> @Deal.Title</h3> *@
-@*             <h4>@Deal.SavingsAsInt()% -------- <strike>@Deal.NormalPrice</strike> - @Deal.SalePrice </h4> *@
-@*         </RadzenCard> *@
-@* *@
-@*     } *@
+
 <div class="full-screen-dark">
+    <!-- Navigation Buttons -->
     <RadzenStack orientation="Orientation.Horizontal" AlignItems="AlignItems.End" Wrap="FlexWrap.Wrap">
         <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/cart")) Text="Cart" ButtonStyle="ButtonStyle.Secondary"/>
         <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/approved-submissions")) Text="Developer Games" ButtonStyle="ButtonStyle.Secondary"/>
         <RadzenButton Variant="Variant.Text" Click=@(args => SubmitForm()) Text="Submit Game" ButtonStyle="ButtonStyle.Secondary"/>
         @if (auth.IsAdmin())
         {
+            <!-- Display admin button page if user is admin -->
             <RadzenButton Variant="Variant.Text" Click=@(args => NavigationManager.NavigateTo("/admin")) Text="Admin" ButtonStyle="ButtonStyle.Secondary"/>
         }
         <RadzenButton Variant="Variant.Text" Click=@(args => OnClick()) Text="Log Out" ButtonStyle="ButtonStyle.Secondary"/>
     </RadzenStack>
-    
-<RadzenDataGrid @ref="Grid" Data="@Deals" TItem="Deal" LoadData="@LoadData" 
-                AllowFiltering="true" FilterMode="FilterMode.Simple"  
-                AllowPaging="true"
-                AllowSorting="true"
-                SelectionMode="DataGridSelectionMode.Single" 
-                AllowMultiColumnSorting="true" 
-                PageSize="@PageSize"
-                Count="@DealCount">
-    <Columns>
-        <RadzenDataGridColumn Sortable="true" TItem="Deal" Property="Title" Title="Name" SortProperty="Title">
-            <Template Context="detail">
-                <a href="/details/@detail.GameId">@detail.Title</a>
-            </Template>
-        </RadzenDataGridColumn>
-        <RadzenDataGridColumn Sortable="false" TItem="Deal" Property="NormalPrice"  Title="Normal Price" Filterable="false"/>
-        <RadzenDataGridColumn Sortable="true" TItem="Deal" Property="SalePrice" Title="Sale Price" SortProperty="Price" Filterable="false">
-            <Template Context="detail">
-                <a>@detail.SalePrice - <span style="text-decoration: line-through;">@detail.NormalPrice</span></a>
-            </Template>
-        </RadzenDataGridColumn>
-        <RadzenDataGridColumn TItem="Deal" Property="SavingsAsInt" Title="Discount" SortProperty="Savings" Filterable="false">
-            <Template Context="detail">
-                <a>@detail.SavingsAsInt().ToString()%</a>
-            </Template>
-        </RadzenDataGridColumn>
-    </Columns>
-</RadzenDataGrid>
+
+    <RadzenDataGrid @ref="Grid" Data="@Deals" TItem="Deal" LoadData="@LoadData"
+                    AllowFiltering="true" FilterMode="FilterMode.Simple"
+                    AllowPaging="true"
+                    AllowSorting="true"
+                    SelectionMode="DataGridSelectionMode.Single"
+                    AllowMultiColumnSorting="true"
+                    PageSize="@PageSize"
+                    Count="@DealCount">
+        <!-- This data grid takes data from our deals class. 
+        The Radzen data grid component allows for easy data display and manipulation. 
+        It also allows for easy filtering, sorting, and paging.
+        It does all of the work of filtering, sorting, and paging for us.-->
+        <Columns>
+            <RadzenDataGridColumn Sortable="true" TItem="Deal" Property="Title" Title="Name" SortProperty="Title">
+                <Template Context="detail">
+                    <a href="/details/@detail.GameId">@detail.Title</a>
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn Sortable="false" TItem="Deal" Property="NormalPrice" Title="Normal Price" Filterable="false"/>
+            <RadzenDataGridColumn Sortable="true" TItem="Deal" Property="SalePrice" Title="Sale Price" SortProperty="Price" Filterable="false">
+                <Template Context="detail">
+                    <a>@detail.SalePrice - <span style="text-decoration: line-through;">@detail.NormalPrice</span></a>
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="Deal" Property="SavingsAsInt" Title="Discount" SortProperty="Savings" Filterable="false">
+                <Template Context="detail">
+                    <a>@detail.SavingsAsInt().ToString()%</a>
+                    <!-- Giving this column and int and allowing sorting tells the allows the data grid to sort without any other work-->
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
 </div>
 
+
 @code {
+
     bool isLoading = false; 
-  /*
-   * Ideas:
-   *    Quick overview when hovering on link
-   *        - Thumbnail image
-   *
-   *    Pagination
-   *        -
-   *
-   *    Filtering/Searching
-   *     - 
-   *
-   * 
-   */
   
-  
-
-     
-  
-
     public List<Deal> Deals { get; set; } = new();
     public Store[] Stores { get; set; } = Array.Empty<Store>();
     public int PageSize = 25;
@@ -143,7 +125,7 @@
             Console.WriteLine($"{filterBy}");
         }
 
-        var Page = ((PageSize + args.Skip) / PageSize) - 1;   
+        var Page = ((PageSize + args.Skip) / PageSize) - 1;
         // This is where we load the data from the cheapshark REST api
         // any time we need to do filtering, we add it to this URL.
         var response  = await HttpClient.GetAsync(
@@ -152,6 +134,15 @@
         
         
         Deals = await response.Content.ReadFromJsonAsync<List<Deal>>();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            Console.WriteLine(response.StatusCode);
+            isLoading = false;
+            return;
+
+        }
+        
 
         var Pages = 1;
         var Headers = response.Headers.GetValues("x-total-page-count");

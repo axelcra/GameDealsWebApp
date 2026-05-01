@@ -18,8 +18,8 @@ public class ReviewService
         return await _db.Reviews
             .Include(r => r.User)
             .Where(r => r.GameId == gameId)
-            .OrderByDescending(r => r.CreatedAt)
-            .ToListAsync();
+            .OrderBy(r => r.CreatedAt)
+            .ToListAsync(); 
     }
 
     public async Task AddReview(string gameId, string userId, string comment)

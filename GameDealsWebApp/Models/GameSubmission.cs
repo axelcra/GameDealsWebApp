@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 
 namespace GameDealsWebApp.Models;
-    
+    // This is the model for developer submissions. it stores the information from the form as well as approval status.
 public class GameSubmission
 {
     [Key]
